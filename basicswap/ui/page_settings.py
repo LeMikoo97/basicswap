@@ -517,7 +517,9 @@ def page_settings(self, url_split, post_string):
         clearnet_servers = c.get("electrum_clearnet_servers", None)
         onion_servers = c.get("electrum_onion_servers", None)
 
-        if not clearnet_servers:
+        if not clearnet_servers and (
+            name != "bitcoinblake2b" or swap_client.chain == "mainnet"
+        ):
             default_clearnet = DEFAULT_ELECTRUM_SERVERS.get(name, [])
             clearnet_servers = [
                 f"{s['host']}:{s['port']}:{str(s.get('ssl', True)).lower()}"
@@ -540,7 +542,8 @@ def page_settings(self, url_split, post_string):
                 "lookups": c.get("chain_lookups", "local"),
                 "manage_daemon": c.get("manage_daemon", "Unknown"),
                 "connection_type": c.get("connection_type", "Unknown"),
-                "supports_electrum": name in ELECTRUM_COIN_NAMES,
+                "supports_electrum": name in ELECTRUM_COIN_NAMES
+                and (name != "bitcoinblake2b" or swap_client.chain != "testnet"),
                 "clearnet_servers_text": clearnet_text,
                 "onion_servers_text": onion_text,
                 "address_gap_limit": c.get("address_gap_limit", 50),

@@ -162,6 +162,10 @@ DEFAULT_ELECTRUM_SERVERS = {
         {"host": "electrum.acinq.co", "port": 50002, "ssl": True},
         {"host": "btc.lastingcoin.net", "port": 50002, "ssl": True},
     ],
+    "bitcoinblake2b": [
+        {"host": "electrum.lazarus-xbt.xyz", "port": 50002, "ssl": True},
+        {"host": "pool.paperclip-xbt.xyz", "port": 50002, "ssl": True},
+    ],
     "litecoin": [
         {"host": "litecoin.stackwallet.com", "port": 20063, "ssl": True},
         {"host": "electrum-ltc.bysh.me", "port": 50002, "ssl": True},
@@ -802,6 +806,11 @@ class ElectrumServer:
         max_servers: int = 1,
     ):
         self._coin_name = coin_name
+        self._connection_class = ElectrumConnection
+        if coin_name in ("bitcoinblake2b", "bitcoinblake2b-regtest"):
+            from basicswap.interface.btcb2.electrum import BTCB2ElectrumConnection
+
+            self._connection_class = BTCB2ElectrumConnection
         self._log = log
         self._max_servers = max(1, int(max_servers))
         self._extra_connections = {}
@@ -895,7 +904,8 @@ class ElectrumServer:
                     f"ElectrumServer {coin_name}: {len(final_clearnet)} clearnet servers"
                 )
 
-    def _parse_servers(self, servers) -> list:
+    @staticmethod
+    def _parse_servers(servers) -> list:
         parsed = []
         errors = []
         for srv in servers if servers else []:
@@ -921,7 +931,7 @@ class ElectrumServer:
     def _try_connect_server(self, server) -> bool:
         try:
             start_time = time.time()
-            conn = ElectrumConnection(
+            conn = self._connection_class(
                 server["host"],
                 server["port"],
                 server.get("ssl", True),
@@ -1121,7 +1131,7 @@ class ElectrumServer:
 
     def _open_extra(self, server):
         key = self._get_server_key(server)
-        conn = ElectrumConnection(
+        conn = self._connection_class(
             server["host"],
             server["port"],
             server.get("ssl", True),
@@ -1757,7 +1767,7 @@ class ElectrumServer:
 
     def ping_server(self, host, port, ssl=True, timeout=5):
         try:
-            test_conn = ElectrumConnection(
+            test_conn = self._connection_class(
                 host,
                 port,
                 ssl,

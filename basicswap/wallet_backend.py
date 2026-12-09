@@ -163,7 +163,7 @@ class ElectrumBackend(WalletBackend):
         max_servers: int = 1,
     ):
         from basicswap.interface.electrumx import ElectrumServer
-        from basicswap.chainparams import chainparams
+        from basicswap.chainparams import Coins, chainparams
 
         self._coin_type = coin_type
         self._log = log
@@ -172,6 +172,15 @@ class ElectrumBackend(WalletBackend):
         coin_params = chainparams[coin_type]
         self._network_params = coin_params[chain]
         coin_name = coin_params["name"]
+        if coin_type == Coins.BTCB2:
+            from .interface.btcb2.electrum import electrum_network
+
+            coin_name = electrum_network(
+                chain,
+                clearnet_servers,
+                onion_servers,
+                proxy_host is not None and proxy_port is not None,
+            )
 
         self._host = "localhost"
         self._port = 50002
